@@ -21,8 +21,7 @@ import qrtools
 import pytesseract
 
 import yaml
-
-
+import sys
 
 #------------------------------
 # Open and read the Yaml file
@@ -32,6 +31,8 @@ with open('config.yaml', 'r') as file:
 scanned_pdf_folder_path = config['raw_scan_folder']
 output_directory        = config['scanned_output_dir']
 expected_pages          = config['expected_pages']
+failures_directory = os.path.join(output_directory, "failures")
+logs_directory = os.path.join(output_directory, "logs")
 
 #----------------------------------------------
 # Read student data if you wish to cross check
@@ -101,7 +102,9 @@ def read_qr_code(page,input_file="",page_num=0):
     # ----------------------------------------
     if not decoded_objects:
         print(f"Failed to scan! [{input_file}, page {page_num + 1}]")
-        top_right.save( f"{output_directory}/failed_page_{input_file}_{page_num}_grayscale.png" )
+        # top_right.save( f"{output_directory}/failed_page_{input_file}_{page_num}_grayscale.png" )
+        top_right.save( os.path.join(failures_directory,f"failed_page_{input_file}_{page_num}_grayscale.png")
+)
 
     page.set_rotation(0)
     return decoded_objects
@@ -115,6 +118,34 @@ pdf_files = [f for f in files if f.endswith('.pdf')]
 if not os.path.exists(output_directory):
     import pathlib
     pathlib.Path(output_directory).mkdir(parents=True, exist_ok=True) 
+    pathlib.Path(failures_directory).mkdir(parents=True, exist_ok=True)
+    pathlib.Path(logs_directory).mkdir(parents=True, exist_ok=True)
+
+#----------------------------------------------
+# Redirect terminal output to log file as well
+#----------------------------------------------
+class Tee:
+    def __init__(self, *files):
+        self.files = files
+
+    def write(self, data):
+        for f in self.files:
+            f.write(data)
+            f.flush()
+
+    def flush(self):
+        for f in self.files:
+            f.flush()
+
+log_file = open(
+    os.path.join(logs_directory, "scan.log"),
+    "w",
+    buffering=1
+)
+
+sys.stdout = Tee(sys.__stdout__, log_file)
+sys.stderr = Tee(sys.__stderr__, log_file)
+#----------------------------------------------
 
 sorted_documents = {}
 unidentified_documents = []
@@ -207,7 +238,7 @@ if repeated_lists:
         for (doc,page_num) in page_pairs:
             pdf_writer.insert_pdf( doc, from_page= page_num, to_page= page_num )
             page_count += 1
-    output_path = os.path.join(output_directory, "repeated-pages-documents.pdf")
+    output_path = os.path.join(failures_directory, "repeated-pages-documents.pdf")
     pdf_writer.save(output_path)
     pdf_writer.close()
     print(f"{page_count} pages are found to be repetitive, saving them in {output_path}")
@@ -219,7 +250,7 @@ if unidentified_documents:
     pdf_writer = fitz.open()
     for doc,page_num in unidentified_documents:
         pdf_writer.insert_pdf(doc, from_page= page_num, to_page= page_num) 
-    output_path = os.path.join(output_directory, "unidentified-documents.pdf")
+    output_path = os.path.join(failures_directory, "unidentified-documents.pdf")
     pdf_writer.save(output_path)
     print(f"{len(unidentified_documents)} pages remained unidentified, saving them in {output_path}")
     pdf_writer.close()
@@ -227,3 +258,6 @@ if unidentified_documents:
 else:
     print("No unidentified document!")
 
+sys.stdout = sys.__stdout__
+sys.stderr = sys.__stderr__
+log_file.close()
