@@ -213,15 +213,33 @@ for roll_no, pages in sorted_documents.items():
     for idx, (doc,page_num) in sorted_pages:
         pdf_writer.insert_pdf(doc, from_page= page_num, to_page= page_num)
         found_pages.append(idx)
-        
-    output_path = os.path.join(output_directory, f"{roll_no}.pdf")
+
+    # Check for missing pages
+    not_found = [
+        pnum for pnum in range(0, expected_pages)
+        if pnum not in found_pages
+    ]
+
+    # Decide output directory
+    if not_found:
+        save_directory = os.path.join(output_directory, "fix")
+        print(
+            f'Saving scanned answerbook for {roll_no} '
+            f'with {len(sorted_pages)} pages. Missing pages: {not_found}'
+        )
+    else:
+        save_directory = output_directory
+
+    os.makedirs(save_directory, exist_ok=True)
+
+    output_path = os.path.join(save_directory, f"{roll_no}.pdf")
     pdf_writer.save(output_path)
-    if len(sorted_pages) != expected_pages:
-        not_found = []
-        for pnum in range(0,expected_pages):
-            if not pnum in found_pages:
-                not_found.append(pnum)
-        print(f'Saving scanned answerbook for {roll_no} with {len(sorted_pages)} pages {not_found}')
+    # if len(sorted_pages) != expected_pages:
+    #     not_found = []
+    #     for pnum in range(0,expected_pages):
+    #         if not pnum in found_pages:
+    #             not_found.append(pnum)
+    #     print(f'Saving scanned answerbook for {roll_no} with {len(sorted_pages)} pages {not_found}')
     reg_nos_set.remove(roll_no)
     pdf_writer.close()
 
