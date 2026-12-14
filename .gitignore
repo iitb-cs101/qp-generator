@@ -1,2 +1,4 @@
 exam/exam-data/
+exam/config.yaml
+exam/seating.csv
 .DS_Store
