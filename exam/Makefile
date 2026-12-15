@@ -10,4 +10,7 @@ read-scanned:
 insert-missing:
 	python3 ../insert-missing.py
 
-.PHONY: qp read-scanned insert-missing
+fix-rotation:
+	python3 ../fixrotation.py
+
+.PHONY: qp read-scanned insert-missing fix-rotation

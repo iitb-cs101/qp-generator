@@ -20,6 +20,10 @@ scanned_output_dir        : exam-data/final-scans
 ## 2.3 Number of pages in the question paper (for validation purposes)
 expected_pages            : 20
 
+## 2.4 Input and output directories for fixing scan rotation
+rotation_input_dir        : exam-data/final-scans
+rotation_output_dir       : exam-data/mod-final-scans
+
 # 3. Configuration for inserting missing pages
 
 ## 3.1 Directory containing PDFs to be modified and insertions.csv
